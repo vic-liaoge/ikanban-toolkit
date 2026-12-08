@@ -1,6 +1,6 @@
 # 回滚
 
-仅回滚本次 iKanban 部署；不需要回滚 4096、8080 或 Immich。
+仅回滚本仓库部署的 iKanban 代理与静态站点；不涉及机器上的其他服务。
 
 ```bash
 launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.ikanban-cert-renew.plist"
