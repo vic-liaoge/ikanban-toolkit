@@ -72,7 +72,7 @@ cd ikanban-toolkit
 模板在 `proxy/scripts/templates/`，占位符 `%%IKANBAN_HOME%%` 覆盖数据路径与
 仓库克隆路径（替换后指向 `<home>/ikanban-toolkit`；仓库克隆在别处请按实际目录调整）。
 
-### 安装（tailnet HTTPS 形态，模板默认值）
+### 安装（launchd，HTTPS 与纯 HTTP 两种形态）
 
 ```bash
 cd proxy/scripts
@@ -80,20 +80,39 @@ cd proxy/scripts
 sed -i '' "s|%%IKANBAN_HOME%%|$HOME|g" templates/*.template
 # 2. 拷入 LaunchAgents
 cp templates/local.ikanban-web.plist templates/local.ikanban-cert-renew.plist ~/Library/LaunchAgents/
+#    ┈ 纯 HTTP / 局域网形态：在这里先删掉 local.ikanban-web.plist 的 4 个 HTTPS 键（见下），再执行第 3 步
 # 3. 加载
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
 ```
 
-模板默认：HTTP `8082` + HTTPS `8443`（`IKANBAN_HTTPS_HOST=auto`）+ Tailscale
-证书路径 `~/.local/share/ikanban/tls/current.{crt,key}`，经
+**HTTPS 形态（模板默认值）**：HTTP `8082` + HTTPS `8443`
+（`IKANBAN_HTTPS_HOST=auto`）+ Tailscale 证书路径
+`~/.local/share/ikanban/tls/current.{crt,key}`，经
 `proxy/scripts/start-ikanban.sh` 启动——该包装脚本会先等 Tailscale 就绪再拉起
 代理（launchd 开机自启可能早于 Tailscale 登录完成，否则绑不上 Tailscale IP）。
+按上面 1→3 原样执行即可，无需编辑。
 
-**纯 HTTP / 局域网形态**：用编辑器打开
+**纯 HTTP / 局域网形态**：在第 2 步之后、第 3 步**之前**，用编辑器打开
 `~/Library/LaunchAgents/local.ikanban-web.plist`，删除 `IKANBAN_HTTPS_PORT`、
-`IKANBAN_HTTPS_HOST`、`IKANBAN_TLS_CERT`、`IKANBAN_TLS_KEY` 四个键后保存再加载。
-（只要留着 `IKANBAN_HTTPS_PORT` 而证书文件不存在，进程会直接退出。）
+`IKANBAN_HTTPS_HOST`、`IKANBAN_TLS_CERT`、`IKANBAN_TLS_KEY` 四个键并保存，
+然后继续第 3 步 bootstrap。（只要留着 `IKANBAN_HTTPS_PORT` 而证书文件不存在，
+进程会直接退出，launchd 会反复拉起反复退出。）
+
+已经按模板默认值执行过第 3 步、之后想改成纯 HTTP 的：编辑好 plist 后执行
+
+```bash
+launchctl kickstart -k gui/$(id -u)/local.ikanban-web
+```
+
+让服务带着新配置重启；也可以先卸载再重新加载：
+
+```bash
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
+```
+
+此时 `local.ikanban-cert-renew.plist` 可装可不装：不装即无自动续期，纯 HTTP 下它不产生副作用。
 
 ### 证书：签发与每周自动续期
 
