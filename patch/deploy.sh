@@ -3,7 +3,7 @@ set -euo pipefail
 
 DIST="${1:-/tmp/ikanban-build/packages/web/dist}"
 ROOT="${IKANBAN_STATIC_ROOT:-$HOME/.local/share/ikanban/dist}"
-URL="${IKANBAN_URL:-https://macbook-pro.taild5adee.ts.net:8443/ikanban/}"
+URL="${IKANBAN_URL:-http://127.0.0.1:8082/ikanban/}"
 
 if [ ! -f "$DIST/index.html" ]; then
   echo "没有找到构建产物：$DIST/index.html" >&2

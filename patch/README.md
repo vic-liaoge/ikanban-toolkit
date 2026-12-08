@@ -1,6 +1,6 @@
 # iKanban 旧轮次秒开 + 终端按钮补丁
 
-针对 iKanban **v0.6.17** 的前端增强，部署在 `https://macbook-pro.taild5adee.ts.net:8443/ikanban/`。
+针对 iKanban **v0.6.17** 的前端增强补丁。构建与部署均支持环境变量自定义，默认使用本机回环地址。
 
 ## 功能
 
@@ -40,11 +40,13 @@
 ## 构建
 
 ```bash
-cd /Users/yipie/opencode/系统专家/ikanban-patch
+cd patch
 ./build.sh /tmp/ikanban-build
 ```
 
-要求：`bun`（本次用 1.3.12 构建成功）。
+参数为上游源码工作目录（默认 `/tmp/ikanban-build`）；目录不存在或不是 git 仓库时，脚本会克隆 `isomoes/ikanban` 的 `v0.6.17` 标签。
+
+要求：`bun`（`brew install bun` 或 https://bun.sh）。
 
 构建时会把 `public/ikanban-enhancements-core.js` 内联进主脚本，部署的主脚本是单文件、自包含的；core 仍会部署，作为旧缓存主脚本仍在 `import()` 它时的兼容文件。新主脚本不再请求 core。
 
@@ -57,18 +59,25 @@ node --test test/core.test.mjs
 ## 部署
 
 ```bash
-cd /Users/yipie/opencode/系统专家/ikanban-patch
+cd patch
 ./deploy.sh /tmp/ikanban-build/packages/web/dist
 ```
 
+环境变量：
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `IKANBAN_STATIC_ROOT` | `$HOME/.local/share/ikanban/dist` | 静态目录的父目录；实际站点位于其下的 `ikanban/` |
+| `IKANBAN_URL` | `http://127.0.0.1:8082/ikanban/` | 部署后用于 HTTP 校验的站点地址；远端部署或反向代理场景需自行设置 |
+
 脚本会：
 
-1. 把构建产物（排除 `*.map`）放到 `~/.local/share/ikanban/dist/ikanban.new`。
+1. 把构建产物（排除 `*.map`）放到 `$IKANBAN_STATIC_ROOT/ikanban.new`。
 2. 把当前 `ikanban` 改名为 `ikanban.bak-<时间戳>`。
 3. 切换 `ikanban.new` 为 `ikanban`。
-4. 校验 `/ikanban/`、`ikanban-enhancements.js`、`ikanban-enhancements.css` 返回 200。
+4. 校验站点根、`ikanban-enhancements.js`、`ikanban-enhancements.css` 返回 200。
 
-不需要重启 launchd 代理；静态文件由 `local.ikanban-web` 直接读取。
+脚本只替换静态文件，不重启任何服务；需由你的 Web 服务（或反向代理）直接读取该静态目录。
 
 ## 手动替换增强脚本时的 Service Worker 注意
 
@@ -77,31 +86,27 @@ cd /Users/yipie/opencode/系统专家/ikanban-patch
 推荐直接执行完整 `build.sh` + `deploy.sh`，构建会重新生成 `sw.js`。如果必须手动替换：
 
 ```bash
-cd ~/.local/share/ikanban/dist/ikanban
+cd "$HOME/.local/share/ikanban/dist/ikanban"   # 或 $IKANBAN_STATIC_ROOT/ikanban
 md5 -q ikanban-enhancements.js
 openssl dgst -sha256 -binary ikanban-enhancements.js | openssl base64
 # 把 sw.js 中 ikanban-enhancements.js 条目的 revision / integrity 换成上面的值
 ```
+
+（`openssl` 命令适用于 macOS / LibreSSL；GNU 环境可改用 `openssl dgst -sha256 -binary ... | base64`。）
 
 然后在浏览器里执行一次 `navigator.serviceWorker.getRegistration().then(r => r?.update())`，或刷新页面等待 SW 更新。
 
 ## 回滚
 
 ```bash
-ROOT="$HOME/.local/share/ikanban/dist"
+ROOT="${IKANBAN_STATIC_ROOT:-$HOME/.local/share/ikanban/dist}"
 mv "$ROOT/ikanban" "$ROOT/ikanban.failed-$(date +%Y%m%d-%H%M%S)"
 mv "$ROOT/ikanban.bak-<时间戳>" "$ROOT/ikanban"
 ```
 
-保留的基线：
-
-```text
-/Users/yipie/.local/share/ikanban/dist/ikanban.bak-20261202-1005   # 官方 v0.6.17，无增强
-```
-
 ## 已知限制
 
-- 桌面点击很老的轮次会一次性补齐该会话剩余历史。当前最大会话约 1,070 条消息 / 8.4MB JSON（压缩后约 3–4MB），本机约 1–3 秒。
+- 桌面点击很老的轮次会一次性补齐该会话剩余历史。若会话有上千条消息（JSON 达数 MB），load-all 在本地部署下通常需要数秒。
 - load-all 后，会话指标、Fork 可选范围、上下文用量、搜索范围会基于完整历史；这是数据变完整后的预期行为。
 - 移动端预览是只读快照；预览内容不随流式生成更新（侧栏轮次列表会自动刷新）。
 - 已回退轮次只能预览，不能定位到主时间线。

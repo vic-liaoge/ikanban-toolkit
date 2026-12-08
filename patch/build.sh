@@ -25,10 +25,6 @@ cp "$HERE"/public/ikanban-enhancements.css "$SRC/packages/web/public/"
 # Compatibility shim for stale cached main scripts that still import the core.
 cp "$HERE"/public/ikanban-enhancements-core.js "$SRC/packages/web/public/"
 
-# Interpretation overlay sources (directory is created by the overlay task).
-mkdir -p "$SRC/packages/web/src/session/interpretation"
-cp "$HERE"/src/session/interpretation/* "$SRC/packages/web/src/session/interpretation/" 2>/dev/null || true
-
 cd "$SRC"
 bun install --frozen-lockfile
 bun run build:web
