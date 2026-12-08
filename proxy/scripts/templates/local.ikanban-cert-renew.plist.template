@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS launchd 模板：Tailscale ACME 证书每周日 04:00 自动续期。
+
+  安装步骤：
+  1. 把 %%IKANBAN_HOME%% 全部替换为你的实际路径前缀（sed 命令见 docs/deployment.md）。
+     占位符同时覆盖日志路径与仓库克隆路径：%%IKANBAN_HOME%%/ikanban-toolkit
+     即本仓库的克隆位置，请按你的实际克隆目录调整。
+  2. 复制到 ~/Library/LaunchAgents/local.ikanban-cert-renew.plist 后执行：
+     launchctl load ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
+
+  仅适用于 macOS（launchd）；Linux 侧证书续期由用户自行安排（cron / systemd timer）。
+-->
+<plist version="1.0"><dict>
+  <key>Label</key><string>local.ikanban-cert-renew</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/bash</string>
+    <string>%%IKANBAN_HOME%%/ikanban-toolkit/proxy/scripts/renew-cert.sh</string>
+  </array>
+  <key>StartCalendarInterval</key><dict>
+    <key>Weekday</key><integer>0</integer>
+    <key>Hour</key><integer>4</integer>
+    <key>Minute</key><integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>%%IKANBAN_HOME%%/.local/state/ikanban/logs/cert-renew.out.log</string>
+  <key>StandardErrorPath</key><string>%%IKANBAN_HOME%%/.local/state/ikanban/logs/cert-renew.err.log</string>
+</dict></plist>

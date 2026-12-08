@@ -329,7 +329,7 @@ test("PTY WebSocket connect strips browser Origin before forwarding", async () =
           headers: {
             Connection: "Upgrade",
             Upgrade: "websocket",
-            Origin: "https://macbook-pro.taild5adee.ts.net:8443",
+            Origin: "https://example.test:8443",
           },
         })
         req.on("upgrade", (_res, socket) => {
@@ -360,7 +360,7 @@ test("PTY connect-token strips browser Origin before forwarding", async () => {
     const res = await request(proxyPort, "/api/pty/pty_test/connect-token", {
       method: "POST",
       headers: {
-        Origin: "https://macbook-pro.taild5adee.ts.net:8443",
+        Origin: "https://example.test:8443",
         "x-opencode-ticket": "1",
       },
     })

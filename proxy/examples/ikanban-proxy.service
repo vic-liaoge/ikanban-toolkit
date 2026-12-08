@@ -1,0 +1,36 @@
+# systemd user unit 模板：iKanban 反代（HTTP 8082，仅 HTTP；HTTPS 见文末说明）。
+#
+# 安装（以 systemd --user 为例）：
+#   1. 克隆本仓库到 /opt/ikanban-toolkit（或调整下方 ExecStart/WorkingDirectory）。
+#   2. 复制本文件到 ~/.config/systemd/user/ikanban-proxy.service，按注释调整。
+#   3. systemctl --user daemon-reload && systemctl --user enable --now ikanban-proxy
+
+[Unit]
+Description=iKanban reverse proxy (OpenCode same-origin)
+After=network.target
+
+[Service]
+# 按实际部署填写运行用户与工作目录；systemd --user 模式可整行删除注释。
+# User=youruser
+# WorkingDirectory=/opt/ikanban-toolkit/proxy
+
+# 静态站点根目录：patch/deploy.sh 默认输出到 $HOME/.local/share/ikanban/dist/ikanban
+# （%h 为运行用户 home；systemd --user 下也可用 %h）。
+Environment=IKANBAN_STATIC_ROOT=%h/.local/share/ikanban/dist/ikanban
+Environment=IKANBAN_BACKEND=http://127.0.0.1:4096
+Environment=IKANBAN_PORT=8082
+
+ExecStart=/usr/bin/env node /opt/ikanban-toolkit/proxy/server.mjs
+Restart=on-failure
+
+# HTTPS（8443 + TLS）为可选能力，不随本 unit 启用：如需在 Linux 上开启 HTTPS，
+# 参照本文件另建 ikanban-proxy-https.service，追加以下环境变量：
+#   Environment=IKANBAN_HTTPS_PORT=8443
+#   Environment=IKANBAN_HTTPS_HOST=<对外 IP 或主机名；Tailscale 场景填 auto>
+#   Environment=IKANBAN_TLS_CERT=/path/to/fullchain.crt
+#   Environment=IKANBAN_TLS_KEY=/path/to/private.key
+# Linux 下 TLS 证书路径由用户自备；macOS 的自动续期由
+# scripts/renew-cert.sh + launchd 提供（见 proxy/scripts/templates/），不适用于 Linux。
+
+[Install]
+WantedBy=default.target

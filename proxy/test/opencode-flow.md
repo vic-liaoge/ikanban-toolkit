@@ -2,8 +2,8 @@
 
 对应实施计划 Task 5。桌面与 iPhone 验证已于 2026-12-01 完成；不要记录密码或配对凭据。
 
-- [x] 桌面浏览器打开 `https://macbook-pro.taild5adee.ts.net:8443/ikanban/`。
-- [x] 连接页 Server address 填 `https://macbook-pro.taild5adee.ts.net:8443`，Password 填当前 OpenCode 密码。
+- [x] 桌面浏览器打开 `https://example.test:8443/ikanban/`。
+- [x] 连接页 Server address 填 `https://example.test:8443`，Password 填当前 OpenCode 密码。
 - [x] 连接后确认页面显示项目列表/主页，无 CORS 错误、无混合内容警告。
 - [x] 确认能看到会话侧边栏。
 - [x] 确认能打开“添加项目”对话框。

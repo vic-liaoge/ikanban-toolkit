@@ -5,8 +5,8 @@
 set -euo pipefail
 
 TS_BIN="${TAILSCALE_BIN:-/usr/local/bin/tailscale}"
-NODE_BIN="${NODE_BIN:-/Users/yipie/.local/bin/node}"
-SERVER="${IKANBAN_SERVER:-/Users/yipie/opencode/系统专家/ikanban-proxy/server.mjs}"
+NODE_BIN="${NODE_BIN:-node}"
+SERVER="${IKANBAN_SERVER:-$(dirname "$0")/server.mjs}"
 WAIT_SECONDS="${IKANBAN_TS_WAIT_SECONDS:-900}"
 
 if [ "${IKANBAN_HTTPS_HOST:-127.0.0.1}" = "auto" ]; then

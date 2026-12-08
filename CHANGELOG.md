@@ -27,8 +27,8 @@
 - **同源反代**：`server.mjs` 单进程反代（HTTP 8082 / HTTPS 8443），转发
   OpenCode 后端（默认 `127.0.0.1:4096`），修正 PTY/WebSocket Origin，
   解决 CORS / 混合内容问题。
-- **证书续期**：`scripts/renew-cert.sh` + launchd/systemd 定时续期
-  （Tailscale ACME）。
+- **证书续期**：`scripts/renew-cert.sh` + macOS launchd 定时续期
+  （Tailscale ACME）；Linux 侧证书续期由用户自行安排。
 
 ### 部署
 

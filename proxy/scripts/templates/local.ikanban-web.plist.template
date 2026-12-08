@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS launchd 模板：iKanban 反代常驻服务（HTTP 8082 / HTTPS 8443）。
+
+  安装步骤：
+  1. 把 %%IKANBAN_HOME%% 全部替换为你的实际路径前缀（sed 命令见 docs/deployment.md）。
+     占位符同时覆盖数据路径与仓库克隆路径：%%IKANBAN_HOME%%/ikanban-toolkit
+     即本仓库的克隆位置，请按你的实际克隆目录调整。
+  2. 数据/日志路径按 ~/.local/share/ikanban 与 ~/.local/state/ikanban 惯例放置，可按需修改。
+  3. 复制到 ~/Library/LaunchAgents/local.ikanban-web.plist 后执行：
+     launchctl load ~/Library/LaunchAgents/local.ikanban-web.plist
+-->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>IKANBAN_ACCESS_LOG</key>
+		<string>1</string>
+		<key>IKANBAN_BACKEND</key>
+		<string>http://127.0.0.1:4096</string>
+		<key>IKANBAN_HTTPS_HOST</key>
+		<string>auto</string>
+		<key>IKANBAN_HTTPS_PORT</key>
+		<string>8443</string>
+		<key>IKANBAN_PORT</key>
+		<string>8082</string>
+		<key>IKANBAN_STATIC_ROOT</key>
+		<string>%%IKANBAN_HOME%%/.local/share/ikanban/dist/ikanban</string>
+		<key>IKANBAN_TLS_CERT</key>
+		<string>%%IKANBAN_HOME%%/.local/share/ikanban/tls/current.crt</string>
+		<key>IKANBAN_TLS_KEY</key>
+		<string>%%IKANBAN_HOME%%/.local/share/ikanban/tls/current.key</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>local.ikanban-web</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>%%IKANBAN_HOME%%/ikanban-toolkit/proxy/scripts/start-ikanban.sh</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>%%IKANBAN_HOME%%/.local/state/ikanban/logs/proxy.err.log</string>
+	<key>StandardOutPath</key>
+	<string>%%IKANBAN_HOME%%/.local/state/ikanban/logs/proxy.out.log</string>
+</dict>
+</plist>
