@@ -1,0 +1,57 @@
+diff --git a/packages/web/index.html b/packages/web/index.html
+index 094d36f..a307e28 100644
+--- a/packages/web/index.html
++++ b/packages/web/index.html
+@@ -17,6 +17,8 @@
+     <meta property="og:image" content="%BASE_URL%social-share.png" />
+     <meta property="twitter:image" content="%BASE_URL%social-share.png" />
+     <script id="oc-theme-preload-script" src="/oc-theme-preload.js"></script>
++    <link rel="stylesheet" href="%BASE_URL%ikanban-enhancements.css" />
++    <script defer src="%BASE_URL%ikanban-enhancements.js"></script>
+   </head>
+   <body
+     class="antialiased overscroll-none font-(family-name:--font-family-text) text-[13px] font-[440] overflow-hidden bg-v2-background-bg-deep"
+diff --git a/packages/web/src/session/model.ts b/packages/web/src/session/model.ts
+index 3d8388b..0e27aff 100644
+--- a/packages/web/src/session/model.ts
++++ b/packages/web/src/session/model.ts
+@@ -60,6 +60,14 @@ export function useSessionModel() {
+   })
+   const userMessages = createMemo(() => selectSessionUserMessages(messages()), emptyUserMessages, { equals: same })
+   const revertMessageID = createMemo(() => info()?.revert?.messageID)
++  if (typeof window !== "undefined") {
++    ;(window as any).__ikanbanLoadAll = (id: string, signal?: AbortSignal) =>
++      data.session.message.loadMore(id, { all: true, signal })
++    ;(window as any).__ikanbanHasMessage = (id: string, messageID: string) =>
++      data.session.message.get(id, messageID) !== undefined
++    ;(window as any).__ikanbanSessionBusy = (id: string) => data.session.status(id) === "running"
++    ;(window as any).__ikanbanRevert = (id: string) => data.session.get(id)?.revert?.messageID
++  }
+   const visibleUserMessages = createMemo(
+     () => selectVisibleSessionUserMessages(userMessages(), revertMessageID()),
+     emptyUserMessages,
+diff --git a/packages/web/src/session/timeline/interaction.ts b/packages/web/src/session/timeline/interaction.ts
+index 30d618f..893403e 100644
+--- a/packages/web/src/session/timeline/interaction.ts
++++ b/packages/web/src/session/timeline/interaction.ts
+@@ -283,7 +283,20 @@ export function createSessionTimelineInteraction(session: SessionModel) {
+       fill()
+     },
+   )
++  createEffect(() => {
++    if (typeof window === "undefined") return
++    const id = session.identity.sessionID()
++    const turns = timeline.visibleUserMessages().map((message) => ({ id: message.id, text: message.text }))
++    const store = ((window as any).__ikanbanTurns ??= {})
++    if (id) store[id] = turns
++    window.dispatchEvent(new CustomEvent("ikanban:turns", { detail: { sessionID: id, turns } }))
++  })
+   onCleanup(() => {
++    const id = session.identity.sessionID()
++    if (typeof window !== "undefined" && id) {
++      const store = (window as any).__ikanbanTurns
++      if (store) delete store[id]
++    }
+     if (historyContinuationFrame !== undefined) cancelAnimationFrame(historyContinuationFrame)
+     if (scrollStateFrame !== undefined) cancelAnimationFrame(scrollStateFrame)
+     if (fillFrame !== undefined) cancelAnimationFrame(fillFrame)

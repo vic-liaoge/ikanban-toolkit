@@ -1,0 +1,11 @@
+{
+  "name": "ikanban-toolkit",
+  "version": "0.1.0",
+  "description": "Non-official enhancements and self-hosting proxy for iKanban (OpenCode V2 web UI)",
+  "license": "MIT",
+  "private": false,
+  "scripts": {
+    "test:patch": "node --test patch/test/core.test.mjs",
+    "test:proxy": "node --test proxy/test/*.test.mjs"
+  }
+}

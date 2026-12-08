@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Build artifacts（build.sh 产物默认输出到 /tmp，不入库；防御性忽略）
+dist/
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+
+# 备份文件（deploy.sh 在静态目录产生的 .bak，不入库）
+*.bak
+*.bak-*
+
+# 本地 SDD 过程文档（计划/brief/报告），不随仓库发布
+.superpowers/
