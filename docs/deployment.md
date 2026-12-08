@@ -78,12 +78,11 @@ cd ikanban-toolkit
 cd proxy/scripts
 # 1. 替换占位符（BSD sed 语法）
 sed -i '' "s|%%IKANBAN_HOME%%|$HOME|g" templates/*.template
-# 2. 拷入 LaunchAgents
-cp templates/local.ikanban-web.plist templates/local.ikanban-cert-renew.plist ~/Library/LaunchAgents/
+# 2. 拷入代理服务 LaunchAgent（证书自动续期服务仅 HTTPS 形态安装，见下）
+cp templates/local.ikanban-web.plist ~/Library/LaunchAgents/
 #    ┈ 纯 HTTP / 局域网形态：在这里先删掉 local.ikanban-web.plist 的 4 个 HTTPS 键（见下），再执行第 3 步
-# 3. 加载
+# 3. 加载代理服务
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
 ```
 
 **HTTPS 形态（模板默认值）**：HTTP `8082` + HTTPS `8443`
@@ -91,13 +90,20 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew
 `~/.local/share/ikanban/tls/current.{crt,key}`，经
 `proxy/scripts/start-ikanban.sh` 启动——该包装脚本会先等 Tailscale 就绪再拉起
 代理（launchd 开机自启可能早于 Tailscale 登录完成，否则绑不上 Tailscale IP）。
-按上面 1→3 原样执行即可，无需编辑。
+再追加安装证书自动续期服务：
+
+```bash
+cp templates/local.ikanban-cert-renew.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
+```
 
 **纯 HTTP / 局域网形态**：在第 2 步之后、第 3 步**之前**，用编辑器打开
 `~/Library/LaunchAgents/local.ikanban-web.plist`，删除 `IKANBAN_HTTPS_PORT`、
 `IKANBAN_HTTPS_HOST`、`IKANBAN_TLS_CERT`、`IKANBAN_TLS_KEY` 四个键并保存，
-然后继续第 3 步 bootstrap。（只要留着 `IKANBAN_HTTPS_PORT` 而证书文件不存在，
-进程会直接退出，launchd 会反复拉起反复退出。）
+然后继续第 3 步 bootstrap。**不要安装 `local.ikanban-cert-renew.plist`**：
+它 `RunAtLoad=true`，加载即运行 `renew-cert.sh`，在没有 Tailscale / 证书的机器上
+该作业每次都会失败退出。（只要留着 `IKANBAN_HTTPS_PORT` 而证书文件不存在，
+代理进程会直接退出，launchd 会反复拉起反复退出。）
 
 已经按模板默认值执行过第 3 步、之后想改成纯 HTTP 的：编辑好 plist 后执行
 
@@ -112,7 +118,12 @@ launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 ```
 
-此时 `local.ikanban-cert-renew.plist` 可装可不装：不装即无自动续期，纯 HTTP 下它不产生副作用。
+此时若此前已装过 `local.ikanban-cert-renew.plist`（HTTPS 形态遗留），建议一并卸载——
+纯 HTTP 机器上它每次运行都会失败：
+
+```bash
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
+```
 
 ### 证书：签发与每周自动续期
 
@@ -126,14 +137,16 @@ tailscale cert --cert-file ~/.local/share/ikanban/tls/current.crt \
 chmod 600 ~/.local/share/ikanban/tls/current.*
 ```
 
-`local.ikanban-cert-renew.plist`（上面第 2、3 步已装）每周日 04:00 运行
+`local.ikanban-cert-renew.plist`（HTTPS 形态安装，见上；`RunAtLoad=true`，加载时
+即首跑一次）每周日 04:00 运行
 `proxy/scripts/renew-cert.sh`：证书有效期不足 30 天或域名不匹配时重新签发，
 并 `kickstart` 重启 `local.ikanban-web` 使新证书生效。脚本默认调用
 `/usr/local/bin/tailscale` 与 `/usr/local/bin/openssl`，路径不同可用
 `TAILSCALE_BIN` / `OPENSSL_BIN` / `IKANBAN_HOSTNAME` / `IKANBAN_TLS_DIR`
 环境变量覆盖（写在 plist 的 EnvironmentVariables 里）。
 
-不使用 HTTPS 时装不装 renew plist 均可；不装即可。
+纯 HTTP 形态**不安装** renew plist：`renew-cert.sh` 依赖 Tailscale，
+没有 Tailscale 的机器上该作业只会失败。
 
 ---
 
