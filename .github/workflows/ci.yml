@@ -1,0 +1,19 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.3.12" }
+      - run: cd patch && ./build.sh /tmp/ikanban-build
+      - run: cd patch && node --test test/core.test.mjs
+      - run: cd proxy && IKANBAN_STATIC_ROOT=/tmp/ikanban-build/packages/web/dist node --test test/server.test.mjs test/https.test.mjs test/traversal.test.mjs test/assets.test.mjs
+      # --exclude-dir: .superpowers/（本地 SDD 过程文档，已 gitignore）与
+      # .github/（本审计规则自身包含字面量模式）不扫描；模式串与 brief 逐字一致。
+      - name: Personal info audit
+        run: |
+          if grep -rnE "yipie|macbook-pro|taild5adee|100\.78\.239\.85|/Users/yipie" . --exclude-dir=.git --exclude-dir=.superpowers --exclude-dir=.github; then
+            echo "::error::personal information found"; exit 1
+          fi
