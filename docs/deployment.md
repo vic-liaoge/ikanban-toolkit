@@ -21,7 +21,7 @@
 ### ① clone 本仓库
 
 ```bash
-git clone https://github.com/<org>/ikanban-toolkit.git
+git clone https://github.com/vic-liaoge/ikanban-toolkit.git
 cd ikanban-toolkit
 ```
 
@@ -160,7 +160,7 @@ chmod 600 ~/.local/share/ikanban/tls/current.*
 
 ```bash
 # 1. 克隆本仓库（unit 默认指向 /opt/ikanban-toolkit，路径不同请同步改 ExecStart）
-sudo git clone https://github.com/<org>/ikanban-toolkit.git /opt/ikanban-toolkit
+sudo git clone https://github.com/vic-liaoge/ikanban-toolkit.git /opt/ikanban-toolkit
 # 2. 安装 user unit
 mkdir -p ~/.config/systemd/user
 cp proxy/examples/ikanban-proxy.service ~/.config/systemd/user/ikanban-proxy.service

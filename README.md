@@ -25,7 +25,7 @@
 ### ① clone 本仓库
 
 ```bash
-git clone https://github.com/<org>/ikanban-toolkit.git
+git clone https://github.com/vic-liaoge/ikanban-toolkit.git
 cd ikanban-toolkit
 ```
 
@@ -61,7 +61,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 
 ```bash
 # unit 的 ExecStart 指向 /opt/ikanban-toolkit：此克隆即部署位置（第①步的克隆用于构建）
-sudo git clone https://github.com/<org>/ikanban-toolkit.git /opt/ikanban-toolkit
+sudo git clone https://github.com/vic-liaoge/ikanban-toolkit.git /opt/ikanban-toolkit
 cd /opt/ikanban-toolkit
 mkdir -p ~/.config/systemd/user
 cp proxy/examples/ikanban-proxy.service ~/.config/systemd/user/ikanban-proxy.service
