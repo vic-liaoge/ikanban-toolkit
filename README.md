@@ -43,7 +43,7 @@ cd ikanban-toolkit
 ./patch/deploy.sh
 ```
 
-把构建产物同步到 `$IKANBAN_STATIC_ROOT/ikanban`（旧版自动备份为 `ikanban.bak-<时间戳>`），并做三连 `curl` 校验。
+把构建产物同步到 `$IKANBAN_STATIC_ROOT/ikanban`（旧版自动备份为 `ikanban.bak-<时间戳>`），并做 HTTP 校验：代理已在运行时三连 `curl` 站点根与增强 JS/CSS；代理未运行（如新装机首次部署，代理在第④步才启动）则改为校验本地部署文件，代理启动后再按验证清单复核。
 
 ### ④ 启动同源反代（macOS / Linux 二选一）
 
@@ -52,6 +52,7 @@ cd ikanban-toolkit
 ```bash
 cd proxy/scripts
 sed -i '' "s|%%IKANBAN_HOME%%|$HOME|g" templates/*.template
+mkdir -p ~/.local/state/ikanban/logs  # launchd 不会自建 StandardOutPath 目录，缺了 bootstrap 会失败
 cp templates/local.ikanban-web.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 ```
@@ -59,7 +60,9 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 **Linux（systemd user unit）** — unit 默认指向 `/opt/ikanban-toolkit`，路径不同请同步改 `ExecStart`：
 
 ```bash
+# unit 的 ExecStart 指向 /opt/ikanban-toolkit：此克隆即部署位置（第①步的克隆用于构建）
 sudo git clone https://github.com/<org>/ikanban-toolkit.git /opt/ikanban-toolkit
+cd /opt/ikanban-toolkit
 mkdir -p ~/.config/systemd/user
 cp proxy/examples/ikanban-proxy.service ~/.config/systemd/user/ikanban-proxy.service
 systemctl --user daemon-reload && systemctl --user enable --now ikanban-proxy

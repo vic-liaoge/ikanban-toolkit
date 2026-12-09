@@ -42,8 +42,10 @@ cd ikanban-toolkit
 ```
 
 脚本会：把构建产物（排除 `*.map`）同步到 `$IKANBAN_STATIC_ROOT/ikanban.new` →
-把旧 `ikanban/` 改名为 `ikanban.bak-<时间戳>` → 原子切换 → `curl` 校验站点根、
-增强 JS、增强 CSS 均 200。脚本只替换静态文件，不重启任何服务。
+把旧 `ikanban/` 改名为 `ikanban.bak-<时间戳>` → 原子切换 → HTTP 校验：
+代理已在运行时 `curl` 校验站点根、增强 JS、增强 CSS 均 200；代理未运行
+（如新装机首次部署，代理在第④步才启动）则跳过 HTTP 校验，改验本地部署
+文件是否存在。脚本只替换静态文件，不重启任何服务。
 
 环境变量（同时影响 ②③ 与第④步的默认路径）：
 
@@ -81,7 +83,8 @@ sed -i '' "s|%%IKANBAN_HOME%%|$HOME|g" templates/*.template
 # 2. 拷入代理服务 LaunchAgent（证书自动续期服务仅 HTTPS 形态安装，见下）
 cp templates/local.ikanban-web.plist ~/Library/LaunchAgents/
 #    ┈ 纯 HTTP / 局域网形态：在这里先删掉 local.ikanban-web.plist 的 4 个 HTTPS 键（见下），再执行第 3 步
-# 3. 加载代理服务
+# 3. 加载代理服务（launchd 不会自建 StandardOutPath 目录，先预建日志目录）
+mkdir -p ~/.local/state/ikanban/logs
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 ```
 
@@ -94,6 +97,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-web.plist
 
 ```bash
 cp templates/local.ikanban-cert-renew.plist ~/Library/LaunchAgents/
+mkdir -p ~/.local/state/ikanban/logs  # 幂等：web 安装已建过，此处兜底
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.ikanban-cert-renew.plist
 ```
 
@@ -197,7 +201,8 @@ curl -I http://127.0.0.1:8082/ikanban/ikanban-enhancements.js  # ② 增强 JS �
 curl -I http://127.0.0.1:8082/ikanban/ikanban-enhancements.css # ③ 增强 CSS → 200
 ```
 
-（`deploy.sh` 第③步结束时已自动做过一遍；这里从浏览器视角再验。）
+（代理已运行时 `deploy.sh` 第③步会自动做过一遍；这里从浏览器视角再验。
+若第③步时代理未运行，此处即为首次 HTTP 校验。）
 启用了 HTTPS 的话，把上面三条换成 `https://<域名或 IP>:8443/ikanban/…` 再来一遍；
 另验 `curl -I http://127.0.0.1:8082/` 返回 `302`、`location: /ikanban/`。
 
