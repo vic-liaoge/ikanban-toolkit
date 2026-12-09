@@ -1,5 +1,11 @@
 # ikanban-toolkit
 
+<img width="3411" height="1881" alt="image" src="https://github.com/user-attachments/assets/53bfa86e-a00c-413d-983d-e81c09db39e9" />
+
+<img width="3385" height="1858" alt="image" src="https://github.com/user-attachments/assets/a91a56ed-afe0-4d12-bd52-4d7fa9403ef0" />
+
+
+
 > **非官方项目**：针对 [iKanban](https://github.com/isomoes/ikanban)（OpenCode V2 web UI）的前端增强与自托管同源代理，基于 MIT 协议的上游 **isomoes/ikanban v0.6.17** 构建；与上游维护者及 OpenCode 官方无隶属关系。
 
 **English summary**: ikanban-toolkit is a non-official, self-hosting toolkit for iKanban (the OpenCode V2 web UI), built on the MIT-licensed upstream `isomoes/ikanban` **v0.6.17** and not affiliated with its maintainers. It has two layers: `patch/` injects a frontend enhancement suite — turn sidebar with auto-refresh, instant old-turn opening on desktop, read-only mobile preview, reverted-turn badge, terminal button, and an interpretation panel (timeline / mindmap / fishbone views, subagent drill-down, cached AI analysis) — into the upstream build via a minimal 3-file patch, while `proxy/` is a single-process Node reverse proxy that serves the enhanced static site and the OpenCode backend from one origin (solving CORS, mixed content and PTY Origin checks), with optional HTTPS and Tailscale certificate renewal. Quick start: clone this repo → `./patch/build.sh` → `./patch/deploy.sh` → start the proxy (details below and in `docs/deployment.md`). Released under the MIT license.
